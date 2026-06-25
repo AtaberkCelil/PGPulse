@@ -1,0 +1,20 @@
+{
+  "name": "pgpulse",
+  "version": "1.0.0",
+  "description": "PGP-encrypted messenger with a Discord-like interface",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --enable-logging"
+  },
+  "keywords": ["pgp", "encryption", "messenger", "openpgp"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^36.4.0"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0",
+    "openpgp": "^5.11.2"
+  }
+}

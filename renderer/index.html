@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://api.giphy.com https://api.tenor.com; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:;" />
+  <title>PGPulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ─── CUSTOM TITLE BAR ──────────────────────────────────────────────────── -->
+<div id="title-bar">
+  <div id="title-bar-drag" class="title-drag-region">
+    <span class="title-bar-logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></span>
+    <span class="title-bar-text">PGPulse</span>
+  </div>
+  <div class="title-bar-controls">
+    <button class="tb-btn" id="tb-minimize" title="Minimize">─</button>
+    <button class="tb-btn" id="tb-maximize" title="Maximize">□</button>
+    <button class="tb-btn danger" id="tb-close" title="Close">✕</button>
+  </div>
+</div>
+
+<!-- ─── ONBOARDING ────────────────────────────────────────────────────────── -->
+<div id="onboarding-overlay" class="overlay active">
+  <div class="onboard-card">
+    <div class="onboard-logo">
+      <div class="logo-glyph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></div>
+      <h1>PGPulse</h1>
+      <p class="onboard-subtitle">End-to-end encrypted messaging · Powered by OpenPGP</p>
+    </div>
+
+    <!-- Step: Welcome -->
+    <div id="step-welcome" class="onboard-step active">
+      <div class="step-actions">
+        <button class="btn-primary" id="btn-goto-create">Create New Account</button>
+        <button class="btn-secondary" id="btn-goto-import">Import Existing Key</button>
+      </div>
+      <div id="saved-accounts-section" class="saved-accounts hidden">
+        <div class="divider-label">— or switch account —</div>
+        <div id="saved-accounts-list"></div>
+      </div>
+    </div>
+
+    <!-- Step: Create -->
+    <div id="step-create" class="onboard-step">
+      <h2>Create Account</h2>
+      <div class="avatar-picker-wrap">
+        <div class="avatar-picker" id="create-avatar-preview" title="Click to upload avatar">
+          <span class="avatar-placeholder">📷</span>
+        </div>
+        <input type="file" id="inp-create-avatar" accept="image/*" class="hidden" />
+      </div>
+      <div class="form-group">
+        <label>Display Name</label>
+        <input type="text" id="inp-create-name" placeholder="e.g. Alice" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="inp-create-email" placeholder="alice@example.com" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label>Passphrase <span class="label-hint">(protects your private key)</span></label>
+        <input type="password" id="inp-create-pass" placeholder="Strong passphrase" />
+      </div>
+      <div class="form-group">
+        <label>Confirm Passphrase</label>
+        <input type="password" id="inp-create-pass2" placeholder="Repeat passphrase" />
+      </div>
+      <div id="create-status" class="status-msg hidden"></div>
+      <div class="step-actions">
+        <button class="btn-primary" id="btn-do-create">Generate Keys</button>
+        <button class="btn-ghost" id="btn-back-from-create">← Back</button>
+      </div>
+    </div>
+
+    <!-- Step: Import -->
+    <div id="step-import" class="onboard-step">
+      <h2>Import Key</h2>
+      <div class="avatar-picker-wrap">
+        <div class="avatar-picker" id="import-avatar-preview" title="Click to upload avatar">
+          <span class="avatar-placeholder">📷</span>
+        </div>
+        <input type="file" id="inp-import-avatar" accept="image/*" class="hidden" />
+      </div>
+      <div class="form-group">
+        <label>Display Name</label>
+        <input type="text" id="inp-import-name" placeholder="Your name" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label>Private Key <span class="label-hint">(ASCII armored)</span></label>
+        <div class="textarea-row">
+          <textarea id="inp-import-key" placeholder="-----BEGIN PGP PRIVATE KEY BLOCK-----&#10;...&#10;-----END PGP PRIVATE KEY BLOCK-----" rows="6"></textarea>
+          <button class="btn-icon" id="btn-import-from-file" title="Load from file">📂</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Passphrase <span class="label-hint">(if encrypted)</span></label>
+        <input type="password" id="inp-import-pass" placeholder="Leave blank if none" />
+      </div>
+      <div id="import-status" class="status-msg hidden"></div>
+      <div class="step-actions">
+        <button class="btn-primary" id="btn-do-import">Import</button>
+        <button class="btn-ghost" id="btn-back-from-import">← Back</button>
+      </div>
+    </div>
+
+    <!-- Step: Generating -->
+    <div id="step-generating" class="onboard-step">
+      <div class="generating-anim">
+        <div class="gen-ring"></div>
+        <div class="gen-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></div>
+      </div>
+      <h2>Generating your keys…</h2>
+      <p class="gen-hint">Creating a 4096-bit RSA keypair. This takes a moment.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: ADD CONTACT ─────────────────────────────────────────────────── -->
+<div id="modal-add-contact" class="overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Add Contact</h2>
+      <button class="btn-close" id="close-modal-contact">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Contact Name</label>
+      <input type="text" id="inp-contact-name" placeholder="e.g. Bob" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label>Public Key <span class="label-hint">(ASCII armored)</span></label>
+      <div class="textarea-row">
+        <textarea id="inp-contact-pubkey" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----&#10;...&#10;-----END PGP PUBLIC KEY BLOCK-----" rows="8"></textarea>
+        <button class="btn-icon" id="btn-contact-key-file" title="Load from file">📂</button>
+      </div>
+    </div>
+    <div id="contact-status" class="status-msg hidden"></div>
+    <div class="modal-footer">
+      <button class="btn-primary" id="btn-do-add-contact">Add Contact</button>
+      <button class="btn-ghost" id="btn-cancel-contact">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: MY KEYS ─────────────────────────────────────────────────────── -->
+<div id="modal-my-keys" class="overlay">
+  <div class="modal-card modal-wide">
+    <div class="modal-header">
+      <h2>My Keys</h2>
+      <button class="btn-close" id="close-modal-keys">✕</button>
+    </div>
+    <div class="tab-bar">
+      <button class="tab active" data-tab="tab-pubkey">Public Key</button>
+      <button class="tab" data-tab="tab-privkey">Private Key</button>
+      <button class="tab" data-tab="tab-fingerprint">Fingerprint</button>
+    </div>
+    <div id="tab-pubkey" class="tab-content active">
+      <p class="tab-hint">Share this with contacts so they can encrypt messages to you.</p>
+      <textarea id="disp-pubkey" class="key-textarea" readonly rows="12"></textarea>
+      <div class="tab-actions">
+        <button class="btn-secondary" id="btn-copy-pubkey">Copy</button>
+        <button class="btn-ghost" id="btn-export-pubkey">Save to File</button>
+      </div>
+    </div>
+    <div id="tab-privkey" class="tab-content">
+      <p class="tab-hint warn">⚠ Never share your private key. Back it up securely.</p>
+      <textarea id="disp-privkey" class="key-textarea" readonly rows="12"></textarea>
+      <div class="tab-actions">
+        <button class="btn-secondary" id="btn-copy-privkey">Copy</button>
+        <button class="btn-ghost" id="btn-export-privkey">Save to File</button>
+      </div>
+    </div>
+    <div id="tab-fingerprint" class="tab-content">
+      <p class="tab-hint">Verify this fingerprint with your contact out-of-band to confirm authenticity.</p>
+      <div id="disp-fingerprint" class="fingerprint-box"></div>
+      <div class="tab-actions">
+        <button class="btn-secondary" id="btn-copy-fingerprint">Copy Fingerprint</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: CONTACT KEY ─────────────────────────────────────────────────── -->
+<div id="modal-contact-key" class="overlay">
+  <div class="modal-card modal-wide">
+    <div class="modal-header">
+      <h2 id="contact-key-title">Contact Key</h2>
+      <button class="btn-close" id="close-modal-contact-key">✕</button>
+    </div>
+    <p class="tab-hint">This contact's public key — used to encrypt messages to them.</p>
+    <textarea id="disp-contact-pubkey" class="key-textarea" readonly rows="12"></textarea>
+    <div class="fingerprint-box" id="disp-contact-fingerprint"></div>
+    <div class="tab-actions">
+      <button class="btn-secondary" id="btn-copy-contact-pubkey">Copy Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: MESSAGE DETAIL ──────────────────────────────────────────────── -->
+<div id="modal-msg-detail" class="overlay">
+  <div class="modal-card modal-wide">
+    <div class="modal-header">
+      <h2>Message Details</h2>
+      <button class="btn-close" id="close-modal-msg">✕</button>
+    </div>
+    <div class="tab-bar">
+      <button class="tab active" data-tab="tab-msg-plain">Plaintext</button>
+      <button class="tab" data-tab="tab-msg-pgp">PGP Ciphertext</button>
+    </div>
+    <div id="tab-msg-plain" class="tab-content active">
+      <textarea id="disp-msg-plain" class="key-textarea" readonly rows="10"></textarea>
+    </div>
+    <div id="tab-msg-pgp" class="tab-content">
+      <textarea id="disp-msg-pgp" class="key-textarea" readonly rows="10"></textarea>
+      <div class="tab-actions">
+        <button class="btn-secondary" id="btn-copy-pgp">Copy PGP Block</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: CREATE GROUP ──────────────────────────────────────────────── -->
+<div id="modal-create-group" class="overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Create Group</h2>
+      <button class="btn-close" id="close-modal-create-group">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Group Name</label>
+      <input type="text" id="inp-group-name" placeholder="e.g. The Squad" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label>Members <span class="label-hint">(select from contacts)</span></label>
+      <div id="group-member-list" class="group-member-list"></div>
+    </div>
+    <div id="group-status" class="status-msg hidden"></div>
+    <div class="modal-footer">
+      <button class="btn-primary" id="btn-do-create-group">Create Group</button>
+      <button class="btn-ghost" id="btn-cancel-create-group">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── DM REQUEST PANEL (unknown sender) ─────────────────────────────────── -->
+<div id="dm-request-panel" class="dm-request-panel hidden">
+  <div class="dm-request-avatar" id="dmr-avatar"></div>
+  <div class="dm-request-body">
+    <div class="dm-request-title">Message Request</div>
+    <div class="dm-request-name" id="dmr-name">Unknown</div>
+    <div class="dm-request-fp" id="dmr-fp"></div>
+  </div>
+  <div class="dm-request-actions">
+    <button class="btn-primary" id="dmr-btn-accept">Add &amp; Reply</button>
+    <button class="btn-ghost" id="dmr-btn-dismiss">Dismiss</button>
+  </div>
+</div>
+
+<!-- ─── MAIN APP ────────────────────────────────────────────────────────────── -->
+<div id="app" class="hidden">
+
+  <!-- Left: Guild/server strip -->
+  <aside class="guild-bar">
+    <div class="guild-home active" title="PGPulse" id="guild-home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></div>
+    <div class="guild-sep"></div>
+    <div id="guild-account-bubbles"></div>
+    <div class="guild-sep"></div>
+    <button class="guild-add" id="btn-guild-add-account" title="Add / switch account">＋</button>
+  </aside>
+
+  <!-- Left: Channels/contacts sidebar -->
+  <aside class="channels-bar">
+    <div class="channels-top">
+      <div class="server-name-row">
+        <span class="server-name-text">PGPulse</span>
+        <button class="chevron-btn" id="btn-server-menu">⌄</button>
+      </div>
+      <div id="server-dropdown" class="server-dropdown hidden">
+        <div class="dd-item" id="dd-my-keys">🔑 My Keys</div>
+        <div class="dd-item" id="dd-export">💾 Export Account</div>
+        <div class="dd-sep"></div>
+        <div class="dd-item danger" id="dd-signout">⬡ Sign Out</div>
+      </div>
+    </div>
+
+    <div class="contacts-section">
+      <div class="section-label">
+        <span>DIRECT MESSAGES</span>
+        <button class="section-add-btn" id="btn-open-add-contact" title="New contact">＋</button>
+      </div>
+      <div id="contacts-list" class="contacts-list">
+        <div class="contacts-empty">No contacts yet.<br/>Add one with ＋ above.</div>
+      </div>
+    </div>
+
+    <div class="contacts-section">
+      <div class="section-label">
+        <span>GROUP CHATS</span>
+        <button class="section-add-btn" id="btn-open-create-group" title="New group">＋</button>
+      </div>
+      <div id="groups-list" class="contacts-list">
+        <div class="contacts-empty groups-empty">No groups yet.</div>
+      </div>
+    </div>
+
+    <div class="user-panel">
+      <div class="up-avatar" id="up-avatar"></div>
+      <div class="up-meta">
+        <div class="up-name" id="up-name">—</div>
+        <div class="up-status">🔒 encrypted</div>
+      </div>
+      <button class="up-keys-btn" id="btn-up-mykeys" title="My Keys">🔑</button>
+    </div>
+  </aside>
+
+  <!-- Right: Chat -->
+  <main class="chat-main">
+
+    <!-- Empty state -->
+    <div id="chat-empty" class="chat-empty-state">
+      <div class="empty-lock">🔏</div>
+      <h2>No conversation open</h2>
+      <p>Select a contact from the sidebar, or add one to get started.</p>
+      <button class="btn-primary" id="btn-empty-add-contact">Add Contact</button>
+    </div>
+
+    <!-- Active chat -->
+    <div id="chat-active" class="chat-active hidden">
+
+      <!-- Chat header -->
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <div class="chat-hdr-avatar clickable-avatar" id="chat-hdr-avatar" title="Change avatar"></div>
+          <input type="file" id="inp-contact-avatar" accept="image/*" class="hidden" />
+          <div class="chat-hdr-info">
+            <div class="chat-hdr-name" id="chat-hdr-name" title="Click to set nickname">—</div>
+            <div class="chat-hdr-fp" id="chat-hdr-fp"></div>
+          </div>
+        </div>
+        <div class="chat-header-actions">
+        </div>
+        <div class="chat-header-right">
+          <button class="hdr-btn" id="btn-view-contact-key" title="View contact's public key">🔑</button>
+          <button class="hdr-btn hdr-btn-danger" id="btn-delete-contact" title="Delete contact">🗑</button>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div id="messages-container" class="messages-scroll">
+        <div class="chat-welcome" id="chat-welcome">
+          <div class="cw-avatar" id="cw-avatar"></div>
+          <h3 id="cw-name"></h3>
+          <p>Beginning of your encrypted conversation. All messages are signed and PGP-encrypted.</p>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <div class="input-area">
+        <div id="attachment-preview-area" class="attachment-preview-area hidden"></div>
+        <div class="input-box">
+          <button class="attach-btn" id="btn-attach-file" title="Attach file">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+          </button>
+          <input type="file" id="inp-attach-file" class="hidden" />
+          <button class="attach-btn" id="btn-gif" title="Send GIF">GIF</button>
+          <textarea
+            id="msg-input"
+            class="msg-textarea"
+            placeholder="Write an encrypted message…"
+            rows="1"
+          ></textarea>
+          <button id="btn-emoji" class="emoji-btn">😊</button>
+          <div id="emoji-picker" class="emoji-picker hidden"></div>
+          <div id="gif-picker" class="gif-picker hidden">
+            <div class="gif-search-bar">
+              <input type="text" id="gif-search-input" placeholder="Search GIFs (Tenor)…" />
+            </div>
+            <div id="gif-results" class="gif-results"></div>
+          </div>
+          <button class="send-btn" id="btn-send">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+        <div class="input-hint">Encrypted with PGP · Stored locally · Never transmitted</div>
+      </div>
+
+    </div>
+  </main>
+
+</div>
+
+<!-- Toast notification -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="openpgp.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
